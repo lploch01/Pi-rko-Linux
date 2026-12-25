@@ -1,0 +1,6 @@
+---
+type:       "job"
+name:       "piorko-apt-prep"
+interface:  "process"
+command:    "/usr/lib/piorko/calamares-apt prep"
+timeout:    600

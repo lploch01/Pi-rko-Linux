@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Piórko — Rozjaśnij ekran
+Icon=brightness-high
+Exec=/usr/local/bin/piorko-jasnosc +
+NoDisplay=true
+Terminal=false

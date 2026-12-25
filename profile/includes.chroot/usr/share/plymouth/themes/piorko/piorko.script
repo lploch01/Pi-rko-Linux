@@ -1,0 +1,35 @@
+Window.SetBackgroundTopColor(0.047, 0.063, 0.129);
+Window.SetBackgroundBottomColor(0.047, 0.063, 0.129);
+cx = Window.GetWidth() / 2;
+cy = Window.GetHeight() / 2;
+size = Math.Int(Window.GetHeight() / 4);
+feather = Image("piorko.png").Scale(size, size);
+logo = Sprite(feather);
+logo.SetPosition(cx - size / 2, cy - size * 0.72, 0);
+
+fun caption(text, offset) {
+    image = Image.Text(text, 0.92, 0.95, 1, 1, "Sans 13");
+    sprite = Sprite(image);
+    sprite.SetPosition(global.cx - image.GetWidth() / 2, global.cy + offset, 1);
+    return sprite;
+}
+title = caption("Piórko Linux", size * 0.34);
+fun normal() {
+    global.prompt = NULL;
+}
+fun password(text, bullets) {
+    dots = "";
+    for (i = 0; i < bullets; i++) dots += "*";
+    global.prompt = caption(text + "  " + dots, global.size * 0.65);
+}
+fun question(text, entry) {
+    global.prompt = caption(text + "  " + entry, global.size * 0.65);
+}
+// Messages, e.g. the request to remove the Live medium (piorko-medium.service).
+fun message(text) {
+    global.note = caption(text, global.size * 0.95);
+}
+Plymouth.SetDisplayNormalFunction(normal);
+Plymouth.SetMessageFunction(message);
+Plymouth.SetDisplayPasswordFunction(password);
+Plymouth.SetDisplayQuestionFunction(question);

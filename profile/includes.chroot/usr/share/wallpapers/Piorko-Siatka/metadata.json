@@ -1,0 +1,11 @@
+{
+  "KPlugin": {
+    "Id": "Piorko-Siatka",
+    "Name": "Piórko — Geometria",
+    "Authors": [
+      {
+        "Name": "Piórko Linux"
+      }
+    ]
+  }
+}

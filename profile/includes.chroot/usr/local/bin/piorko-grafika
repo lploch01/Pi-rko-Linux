@@ -1,0 +1,16 @@
+#!/bin/bash
+# Read-only report for display/resume problems.
+printf 'Kernel %s, sesja %s\n' "$(uname -r)" "${XDG_SESSION_TYPE:-tty}"
+for card in /sys/class/drm/card[0-9]*; do
+    [[ -f $card/device/uevent && ! -e $card/status ]] || continue
+    echo "${card##*/}"
+    grep -E '^(DRIVER|PCI_ID)=' "$card/device/uevent"
+done
+cat /sys/power/mem_sleep 2>/dev/null
+dpkg-query -W firmware-amd-graphics libgl1-mesa-dri mesa-vulkan-drivers
+if [[ $EUID -ne 0 ]]; then
+    echo 'Odczyt dziennika jądra wymaga sudo.'
+    sudo journalctl -k -b --no-pager -o short-monotonic
+else
+    journalctl -k -b --no-pager -o short-monotonic
+fi | grep -Ei 'radeon|amdgpu|drm|gpu|PM: (suspend|resume)|firmware.*failed' | tail -100

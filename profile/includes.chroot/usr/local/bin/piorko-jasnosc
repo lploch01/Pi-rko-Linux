@@ -1,0 +1,76 @@
+#!/usr/bin/python3
+"""Read backlight events, or adjust one unambiguous panel via logind."""
+from pathlib import Path
+import fcntl
+import os
+import subprocess
+import sys
+import time
+
+def number(path):
+    return int(path.read_text().strip())
+
+def adjust(dev, direction):
+    started = time.monotonic()
+    runtime = Path(os.environ.get('XDG_RUNTIME_DIR') or f'/run/user/{os.getuid()}')
+    with (runtime / ('piorko-' + dev.name + '.state')).open('a+') as state:
+        # Keep read, write and OSD ordered across shortcut processes.
+        fcntl.flock(state, fcntl.LOCK_EX)
+        maximum = number(dev/'max_brightness')
+        current = number(dev/'brightness')
+        if maximum < 1 or not 0 <= current <= maximum:
+            sys.exit('Nieprawidłowy zakres jasności.')
+        state.seek(0)
+        try:
+            previous, finished, last, sign = state.read().split()
+            previous, finished, last = float(previous), float(finished), int(last)
+        except ValueError:
+            previous, finished, last, sign = -1, -1, current, ''
+        now = time.monotonic()
+        if started < previous or now - started > 0.35:
+            return
+        # Some drivers return the old request briefly after SetBrightness.
+        if direction == sign and 0 <= now - finished < 0.25 and 0 <= last <= maximum:
+            current = min(current, last) if direction == '-' else max(current, last)
+        step = max(1, round(maximum / 20))
+        if direction == '-':
+            target = min(current, max(step, current - step))
+        else:
+            target = min(maximum, current + step)
+        if target != current:
+            subprocess.run(['busctl', '--system', '--timeout=1s', 'call', 'org.freedesktop.login1',
+                            '/org/freedesktop/login1/session/auto', 'org.freedesktop.login1.Session',
+                            'SetBrightness', 'ssu', 'backlight', dev.name, str(target)], check=True)
+        state.seek(0)
+        state.truncate()
+        state.write(f'{started} {time.monotonic()} {target} {direction}')
+        state.flush()
+        subprocess.run(['busctl', '--user', '--expect-reply=no', 'call', 'org.kde.plasmashell',
+                        '/org/kde/osdService', 'org.kde.osdService', 'brightnessChanged', 'i',
+                        str(round(100 * target / maximum))], check=False)
+
+
+panels = sorted(Path('/sys/class/backlight').glob('*'))
+if not panels:
+    sys.exit('Brak panelu w /sys/class/backlight. Sprawdź sterownik ekranu.')
+for dev in panels:
+    print(dev.name, (dev/'type').read_text().strip(), number(dev/'brightness'), '/', number(dev/'max_brightness'))
+mode = sys.argv[1] if len(sys.argv)>1 else 'test'
+if mode == 'test':
+    print('Przez 15 s naciskaj klawisze jasności. Czasy od początku pomiaru, w sekundach.')
+    last = {}
+    start = time.monotonic()
+    while time.monotonic() - start < 15:
+        for dev in panels:
+            values = (number(dev/'brightness'), number(dev/'actual_brightness'))
+            if values != last.get(dev):
+                print(f'{time.monotonic()-start:6.3f}', dev.name, 'zadana', values[0], 'odczyt', values[1], flush=True)
+                last[dev] = values
+        time.sleep(0.06)
+elif mode in ('+', '-'):
+    if len(panels)!=1:
+        sys.exit('Wiele kontrolerów. Uruchom piorko-jasnosc test.')
+    adjust(panels[0], mode)
+
+else:
+    sys.exit('Użycie: piorko-jasnosc [test|+|-]')

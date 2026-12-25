@@ -1,0 +1,8 @@
+#!/bin/sh
+echo "Piórko Linux 0.1.5 • Debian 13 • $(uname -r)"
+echo "Sesja: ${XDG_SESSION_TYPE:-tty}"
+free -h
+/usr/sbin/zramctl
+echo "Usługi wymagające uwagi:"
+systemctl --failed --no-pager
+systemctl --user --failed --no-pager

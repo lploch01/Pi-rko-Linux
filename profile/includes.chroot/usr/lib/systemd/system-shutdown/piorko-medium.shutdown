@@ -1,0 +1,78 @@
+#!/bin/sh
+# Live only: ask to remove the installation medium before a restart.
+#   message: run by piorko-medium.service at the end of the shutdown, while
+#       Plymouth still runs. Its last frame keeps the text on the screen,
+#       because at the systemd-shutdown stage only plymouthd-fd-escrow is left.
+#       For a disc or a USB stick it also leaves /run/piorko-medium.
+#   reboot|poweroff|halt|kexec: systemd-shutdown hook. Waits for Enter when
+#       /run/piorko-medium exists. live-medium-eject (live-tools) only ejects
+#       the disc: /etc/live/tools.conf turns its own prompt off, which nobody
+#       could see and which waited for Enter even under Ventoy.
+#       systemd-shutdown gives up waiting after about a minute.
+#   kind [DEVICE]: print the device and cd, usb or none (diagnostics).
+
+# medium_kind NAME: cd or usb for a block device name such as sr0, sdb1,
+# dm-0 (Ventoy maps the ISO as /dev/mapper/ventoy) or loop0 (findiso).
+medium_kind() {
+    local n="$1" s f src
+    case $n in sr*) echo cd; return 0 ;; esac
+    [ -e "/sys/class/block/$n" ] || return 0
+    if [ -e "/sys/class/block/$n/partition" ]; then
+        n=$(basename "$(dirname "$(readlink -f "/sys/class/block/$n")")")
+    fi
+    case $n in
+    loop*)
+        f=$(cat "/sys/block/$n/loop/backing_file" 2>/dev/null) &&
+            src=$(findmnt -nvo SOURCE -T "$f" 2>/dev/null) &&
+            medium_kind "$(basename "$(readlink -f "$src")")"
+        return 0
+        ;;
+    esac
+    if [ -n "$(ls "/sys/block/$n/slaves" 2>/dev/null)" ]; then
+        for s in "/sys/block/$n/slaves/"*; do
+            if [ "$(medium_kind "${s##*/}")" = usb ]; then echo usb; return 0; fi
+        done
+        return 0
+    fi
+    readlink -f "/sys/block/$n" | grep -q '/usb[0-9]' && echo usb
+    return 0
+}
+
+medium_dev() {
+    local dev mnt
+    dev=$(findmnt -nvo SOURCE /run/live/medium 2>/dev/null)
+    if [ -z "$dev" ]; then
+        mnt=$(df --output=target 2>/dev/null | grep -E '^/run/shutdown/mounts/' | head -n 1)
+        [ -n "$mnt" ] && dev=$(findmnt -nvo SOURCE "$mnt")
+    fi
+    [ -n "$dev" ] && readlink -f "$dev"
+}
+
+text="Wyjmij nośnik instalacyjny i naciśnij Enter."
+mark=/run/piorko-medium
+case ${1-} in
+kind)
+    dev=${2:-$(medium_dev)}
+    dev=$(readlink -f "$dev")
+    echo "$dev $(medium_kind "${dev#/dev/}" | grep . || echo none)"
+    exit 0
+    ;;
+message)
+    grep -qs 'boot=live' /proc/cmdline || exit 0
+    # The medium may be removed at any time after toram; noeject means no prompt.
+    for opt in toram noeject cdrom-detect/eject=false; do
+        grep -qs -- "$opt" /proc/cmdline && exit 0
+    done
+    dev=$(medium_dev)
+    kind=$(medium_kind "${dev#/dev/}")
+    [ -n "$kind" ] || exit 0
+    echo "$kind" >"$mark"
+    plymouth --ping 2>/dev/null && plymouth message --text="$text"
+    exit 0
+    ;;
+esac
+[ -e "$mark" ] || exit 0
+stty sane </dev/console
+printf '\n\n%s ' "$text" >/dev/console
+read -r _ </dev/console
+exit 0

@@ -1,0 +1,27 @@
+#!/bin/bash
+# Optional user-only override for a single internal display.
+set -eu
+cfg=kglobalshortcutsrc
+case "${1:-}" in
+  szybko)
+    set -- /sys/class/backlight/*
+    if [[ $# != 1 || ! -e "$1/brightness" ]]; then
+        echo 'Wymagany jeden kontroler podświetlenia.' >&2
+        exit 1
+    fi
+    # Verify logind access without changing the level or keyboard bindings.
+    busctl --system call org.freedesktop.login1 /org/freedesktop/login1/session/auto \
+        org.freedesktop.login1.Session SetBrightness ssu backlight "${1##*/}" "$(cat "$1/brightness")"
+    fast=1 ;;
+  kde) fast=0 ;;
+  *) echo 'Użycie: piorko-klawisze szybko | kde'; exit 2 ;;
+esac
+for dir in Up Down; do
+    verb=Increase; [[ $dir == Up ]] || verb=Decrease
+    key="Monitor Brightness $dir"
+    normal="$key"; custom=none
+    if (( fast )); then normal=none; custom="$key"; fi
+    kwriteconfig6 --file "$cfg" --group org_kde_powerdevil --key "$verb Screen Brightness" "$normal,$key,$verb Screen Brightness"
+    kwriteconfig6 --file "$cfg" --group services --group "piorko-$dir.desktop" --key _launch "$custom"
+done
+echo 'Wyloguj się i zaloguj ponownie. Przywracanie domyślnych klawiszy: piorko-klawisze kde'

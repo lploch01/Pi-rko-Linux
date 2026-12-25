@@ -1,0 +1,63 @@
+#!/bin/bash
+set -euo pipefail
+unit=piorko-debug.service
+dir=${XDG_CONFIG_HOME:-$HOME/.config}/piorko-debug
+case ${1:-status} in
+  sen)
+    sudo tail -n 160 /var/log/piorko-debug/sleep.log
+    ;;
+  poprzedni)
+    sudo journalctl -b -1 -k -o short-monotonic --no-pager -g 'PM:|drm|radeon|amdgpu|ata1|I/O error|watchdog|ACPI BIOS'
+    ;;
+  raport)
+    sudo -v
+    piorko-raport
+    umask 077
+    log=$(mktemp "$HOME/piorko-gpu-XXXXXXXX.txt")
+    piorko-grafika >"$log"
+    echo "Grafika: $log"
+    ;;
+  status)
+    echo "Piórko Debug (2222)"
+    systemctl is-active "$unit" || true
+    systemctl show "$unit" -p ActiveEnterTimestamp -p RuntimeMaxUSec 2>/dev/null || true
+    echo "Standardowy SSH (osobna usługa)"
+    systemctl is-active ssh.service || true
+    hostname -I
+    ;;
+  stop)
+    if systemctl is-active --quiet "$unit"; then sudo systemctl stop "$unit"; fi
+    echo 'Port diagnostyczny zatrzymany. Port 22 działa niezależnie.'
+    ;;
+  start)
+    [[ $EUID != 0 ]] || { echo 'Uruchom jako użytkownik pulpitu.'; exit 1; }
+    [[ -x /usr/sbin/sshd ]] || { echo 'Potrzebny pakiet openssh-server.'; exit 1; }
+    user=$(id -un)
+    client=$(cat "$dir/client-ip")
+    [[ $client =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ && $user =~ ^[a-z_][a-z0-9_-]*$ ]] || exit 1
+    read -r type key comment <"$dir/windows.pub"
+    [[ $type == ssh-ed25519 && $key =~ ^[A-Za-z0-9+/]{68}$ ]] || exit 1
+    ssh-keygen -lf "$dir/windows.pub"
+    echo "Dostęp do konta $user wyłącznie z $client przez 60 minut."
+    sudo -v
+    if systemctl is-active --quiet "$unit"; then echo 'Sesja już aktywna.'; exit 0; fi
+    sudo install -d -m755 /run/sshd
+    runtime=$(sudo mktemp -d /run/piorko-debug.XXXXXXXX)
+    sudo chmod 755 "$runtime"
+    printf 'restrict,pty,from="%s" %s %s\n' "$client" "$type" "$key" | sudo tee "$runtime/key" >/dev/null
+    sudo chmod 644 "$runtime/key"
+    opts=(-f /dev/null -4 -p 2222 -h /etc/ssh/ssh_host_ed25519_key
+          -o "PidFile=$runtime/pid" -o "AuthorizedKeysFile=$runtime/key"
+          -o "AllowUsers=$user@$client" -o UsePAM=yes -o PermitRootLogin=no
+          -o AuthenticationMethods=publickey -o PasswordAuthentication=no
+          -o KbdInteractiveAuthentication=no -o DisableForwarding=yes
+          -o "Subsystem=sftp internal-sftp")
+    sudo /usr/sbin/sshd -t "${opts[@]}"
+    sudo systemd-run --unit="$unit" --collect -p RuntimeMaxSec=3600 -p Type=exec \
+        -p "RuntimeDirectory=${runtime##*/}" /usr/sbin/sshd -D -e "${opts[@]}"
+    sleep 1
+    systemctl is-active "$unit"
+    echo 'Piórko Debug gotowe. Zatrzymanie: piorko-debug stop'
+    ;;
+  *) echo 'piorko-debug start | stop | status | raport | sen | poprzedni'; exit 2 ;;
+esac

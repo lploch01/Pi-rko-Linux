@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=System Updates
+Name[pl]=Aktualizacje systemu
+Comment=Check for and install system and application updates
+Comment[pl]=Sprawdź i zainstaluj aktualizacje systemu i programów
+Icon=system-software-update
+Exec=plasma-discover --mode Update
+Terminal=false
+Categories=System;PackageManager;
+Keywords=update;upgrade;apt;aktualizacja;aktualizacje;
+Keywords[pl]=aktualizacja;aktualizacje;uaktualnienie;apt;update;

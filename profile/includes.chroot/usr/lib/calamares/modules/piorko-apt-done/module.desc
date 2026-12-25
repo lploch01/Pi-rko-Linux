@@ -1,0 +1,6 @@
+---
+type:       "job"
+name:       "piorko-apt-done"
+interface:  "process"
+command:    "/usr/lib/piorko/calamares-apt done"
+timeout:    600

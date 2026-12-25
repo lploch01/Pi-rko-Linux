@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Piórko Linux
+Description=Piórko Linux boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/piorko
+ScriptFile=/usr/share/plymouth/themes/piorko/piorko.script

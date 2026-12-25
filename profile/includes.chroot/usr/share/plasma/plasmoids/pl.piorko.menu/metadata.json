@@ -1,0 +1,21 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Piórko Linux"
+      }
+    ],
+    "Category": "Application Launchers",
+    "Description": "Aplikacje i kafelki Piórka",
+    "Icon": "piorko",
+    "Id": "pl.piorko.menu",
+    "License": "GPL-3.0-or-later",
+    "Name": "Menu Piórka",
+    "Version": "0.1.5"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-Plasma-Provides": [
+    "org.kde.plasma.launchermenu"
+  ]
+}

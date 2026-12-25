@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Piórko Linux — Fastfetch
+Comment=Show system information in Konsole
+Comment[pl]=Pokaż informacje o systemie w Konsole
+Icon=piorko
+Exec=konsole --hold -e fastfetch
+Terminal=false
+Categories=System;Monitor;
+Keywords=Fastfetch;system;Piórko;

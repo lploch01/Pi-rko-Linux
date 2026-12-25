@@ -1,0 +1,15 @@
+#!/bin/sh
+# Only the single-GPU Radeon HD 8550G configuration tested on the HP.
+set -eu
+found=0
+for card in /sys/class/drm/card[0-9]*; do
+    case "${card##*/}" in *-*) continue ;; esac
+    [ -r "$card/device/uevent" ] || continue
+    grep -qix 'PCI_ID=1002:990D' "$card/device/uevent" || exit 0
+    grep -qx 'DRIVER=radeon' "$card/device/uevent" || exit 0
+    found=$((found + 1))
+done
+[ "$found" -eq 1 ] || exit 0
+dir=$1/plasma-kwin_wayland.service.d
+mkdir -p "$dir"
+printf '%s\n' '[Service]' 'Environment=KWIN_COMPOSE=Q' > "$dir/60-piorko-gpu.conf"

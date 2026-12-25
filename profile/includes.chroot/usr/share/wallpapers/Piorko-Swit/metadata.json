@@ -1,0 +1,11 @@
+{
+  "KPlugin": {
+    "Id": "Piorko-Swit",
+    "Name": "Piórko — Poranek",
+    "Authors": [
+      {
+        "Name": "Piórko Linux"
+      }
+    ]
+  }
+}

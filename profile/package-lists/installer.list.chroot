@@ -1,0 +1,12 @@
+calamares
+cracklib-runtime
+wamerican
+calamares-settings-debian
+squashfs-tools
+btrfs-progs
+grub-pc-bin
+grub-efi-amd64-bin
+grub2-common
+efibootmgr
+xorriso
+mtools

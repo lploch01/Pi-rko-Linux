@@ -1,0 +1,43 @@
+#!/bin/bash
+# Calamares jobs around the packages module.
+#   prep: refresh APT lists when online, install optional groups without
+#         recommended packages. A missing network is not an error.
+#   done: remove the temporary APT setting and the Live-only Piorko files.
+set -uo pipefail
+mapfile -t roots < <(findmnt -rn -t proc -o TARGET | sed -n 's|^\(/tmp/calamares-root-[[:alnum:]_]*\)/proc$|\1|p')
+(( ${#roots[@]} == 1 )) || { echo "Expected one Calamares target" >&2; exit 1; }
+root=${roots[0]}
+mountpoint -q "$root" || exit 1
+conf=$root/etc/apt/apt.conf.d/00piorko-instalator
+case ${1-} in
+prep)
+    printf 'APT::Install-Recommends "false";\n' >"$conf"
+    if timeout 300 chroot "$root" apt-get -q -o Acquire::Retries=2 update; then
+        echo "Piorko: listy APT odswiezone."
+    else
+        echo "Piorko: brak sieci lub serwera Debiana, dodatkowe pakiety zostana pominiete." >&2
+    fi
+    ;;
+done)
+    rm -f "$conf" "$root/etc/calamares/modules/netinstall.conf" \
+        "$root/usr/lib/systemd/system-shutdown/piorko-medium.shutdown" \
+        "$root/usr/lib/systemd/system/piorko-medium.service" \
+        "$root/etc/systemd/system/final.target.wants/piorko-medium.service"
+    rmdir "$root/etc/systemd/system/final.target.wants" 2>/dev/null
+    rm -f "$root/etc/live/tools.conf"
+    rmdir "$root/etc/live" 2>/dev/null
+    rm -rf "$root/usr/lib/calamares/modules/piorko-apt-prep" "$root/usr/lib/calamares/modules/piorko-apt-done"
+    rm -f "$root/usr/lib/piorko/calamares-apt"
+    rmdir "$root/usr/lib/piorko" 2>/dev/null
+    # The packages module has purged Calamares; drop the Piorko branding and
+    # settings that no package owns.
+    if ! chroot "$root" dpkg-query -W -f='${db:Status-Abbrev}' calamares 2>/dev/null | grep -q '^i'; then
+        rm -rf "$root/etc/calamares" "$root/usr/lib/calamares"
+    fi
+    ;;
+*)
+    echo "Usage: $0 prep|done" >&2
+    exit 2
+    ;;
+esac
+exit 0

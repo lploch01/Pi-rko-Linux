@@ -1,0 +1,13 @@
+[Unit]
+Description=Piorko Live: prompt to remove the installation medium
+DefaultDependencies=no
+ConditionKernelCommandLine=boot=live
+After=umount.target plymouth-reboot.service plymouth-poweroff.service plymouth-halt.service plymouth-kexec.service
+Before=final.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/systemd/system-shutdown/piorko-medium.shutdown message
+
+[Install]
+WantedBy=final.target
