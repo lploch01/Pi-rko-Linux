@@ -1,0 +1,36 @@
+#!/bin/bash
+# Calamares job after the bootloader module.
+#   UEFI: grub-install has put shim and the signed GRUB in EFI/piorko. Copy
+#         them to the removable path EFI/BOOT too, for firmware that loses its
+#         boot entries, and keep that copy current on GRUB updates.
+#   BIOS: remove the Secure Boot packages, which only UEFI uses.
+set -euo pipefail
+mapfile -t roots < <(findmnt -rn -t proc -o TARGET | sed -n 's|^\(/tmp/calamares-root-[[:alnum:]_]*\)/proc$|\1|p')
+(( ${#roots[@]} == 1 )) || { echo "Expected one Calamares target" >&2; exit 1; }
+root=${roots[0]}
+mountpoint -q "$root"
+if [[ ! -d /sys/firmware/efi ]]; then
+    sb=(shim-signed shim-helpers-amd64-signed shim-signed-common shim-unsigned
+        grub-efi-amd64-signed mokutil)
+    # grub-efi-amd64-signed is marked Protected in Debian 13.
+    chroot "$root" env DEBIAN_FRONTEND=noninteractive \
+        dpkg --purge --force-remove-protected "${sb[@]}"
+    # Purged packages leave the dpkg database, so dpkg-query fails for them.
+    left=$( { chroot "$root" dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' "${sb[@]}" 2>/dev/null || true; } |
+        awk '$1 != "un" && $1 != "pn" {print $2}')
+    [[ -z $left ]] || { echo "Nie usunięto: $left" >&2; exit 1; }
+    echo "Piorko: BIOS, pakiety Secure Boot usunięte."
+    exit 0
+fi
+efi=$root/boot/efi/EFI
+for f in shimx64.efi grubx64.efi mmx64.efi grub.cfg; do
+    test -s "$efi/piorko/$f"
+done
+# FAT ignores case: an existing EFI/boot is the same directory.
+mkdir -p "$efi/BOOT"
+cp "$efi/piorko/shimx64.efi" "$efi/BOOT/BOOTX64.EFI"
+# The signed GRUB reads grub.cfg from its own directory.
+cp "$efi/piorko/grubx64.efi" "$efi/piorko/mmx64.efi" "$efi/piorko/grub.cfg" "$efi/BOOT/"
+echo 'grub-efi-amd64 grub2/force_efi_extra_removable boolean true' |
+    chroot "$root" debconf-set-selections
+echo "Piorko: shim i GRUB także w EFI/BOOT."

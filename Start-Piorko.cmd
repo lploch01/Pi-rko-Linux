@@ -8,8 +8,8 @@ if not exist "%VB%" (
   pause
   exit /b 1
 )
-set "VM=Piorko-0.1.5-Live"
-set "ISO=%CD%\out\piorko-0.1.5-amd64.iso"
+set "VM=Piorko-0.1.6-Live"
+set "ISO=%CD%\out\piorko-0.1.6-amd64.iso"
 set "DIAG=%CD%\debug\narzedzia.iso"
 if not exist "%DIAG%" goto missing
 if not exist "%ISO%" goto missing

@@ -1,0 +1,6 @@
+---
+type:       "job"
+name:       "piorko-boot"
+interface:  "process"
+command:    "/usr/lib/piorko/calamares-boot"
+timeout:    300

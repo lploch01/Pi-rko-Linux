@@ -1,0 +1,9 @@
+#!/bin/sh
+# Debian's 10_linux with the menu name "Piórko Linux". GRUB_DISTRIBUTOR stays
+# "Piorko Linux" for the EFI directory, and 10_linux would add "GNU/Linux".
+# A dpkg-statoverride keeps 10_linux non-executable, so only this script runs it.
+set -e
+linux=${0%/*}/10_linux
+[ -f "$linux" ] || exit 0
+entries=$(sh "$linux")
+printf '%s\n' "$entries" | sed 's|Piorko Linux GNU/Linux|Piórko Linux|g'

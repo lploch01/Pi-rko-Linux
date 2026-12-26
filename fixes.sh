@@ -35,9 +35,17 @@ grep -Fxq 'zone: "Warsaw"' "$locale"
 bootloader=/etc/calamares/modules/bootloader.conf
 test -f "$bootloader"
 grep -Fxq 'GRUB_DISTRIBUTOR="Piorko Linux"' /etc/default/grub.d/piorko.cfg
-sed -i -e '/^efiBootloaderId:/d' -e '$a\' "$bootloader"
-echo 'efiBootloaderId: "piorko"' >>"$bootloader"
-grep -Fxq 'efiBootloaderId: "piorko"' "$bootloader"
+sed -i -e '/^efiBootloaderId:/d' -e '/^installEFIFallback:/d' -e '$a\' "$bootloader"
+# Calamares would copy the signed GRUB alone to EFI/BOOT, which does not start
+# there; calamares-boot copies shim with it.
+printf 'efiBootloaderId: "piorko"\ninstallEFIFallback: false\n' >>"$bootloader"
+grep -Fxq 'installEFIFallback: false' "$bootloader" && grep -Fxq 'efiBootloaderId: "piorko"' "$bootloader"
+# 10_piorko runs Debian's 10_linux and names the system "Piórko Linux". The
+# statoverride keeps 10_linux non-executable across grub-common updates.
+test -x /etc/grub.d/10_piorko
+dpkg-statoverride --list /etc/grub.d/10_linux >/dev/null ||
+    dpkg-statoverride --update --add root root 0644 /etc/grub.d/10_linux
+test ! -x /etc/grub.d/10_linux
 
 # Offline APT cannot resolve absent documentation and task packages.
 packages=/etc/calamares/modules/packages.conf
@@ -69,12 +77,19 @@ if ! grep -Fxq '  - piorko-apt-prep' "$settings"; then
     ' "$settings" >"$settings.new"
     mv "$settings.new" "$settings"
 fi
-for module in netinstall piorko-apt-prep packages piorko-apt-done; do
+# piorko-boot puts shim on the removable EFI path after the bootloader module.
+if ! grep -Fxq '  - piorko-boot' "$settings"; then
+    awk '/^- (show|exec):$/ { block = $2 } { print } block == "exec:" && $0 == "  - bootloader" { print "  - piorko-boot" }' \
+        "$settings" >"$settings.new"
+    mv "$settings.new" "$settings"
+fi
+for module in netinstall piorko-apt-prep packages piorko-apt-done bootloader piorko-boot; do
     test "$(grep -Fxc "  - $module" "$settings")" = 1
 done
 sed -n '/^- exec:$/,/^- show:$/p' "$settings" | grep -Fx -A2 '  - piorko-apt-prep' | tr -d ' -' | paste -sd, |
     grep -Fxq 'piorkoaptprep,packages,piorkoaptdone'
 sed -n '/^- show:$/,/^- exec:$/p' "$settings" | grep -Fx -B1 '  - netinstall' | grep -Fxq '  - keyboard'
+sed -n '/^- exec:$/,/^- show:$/p' "$settings" | grep -Fx -A1 '  - bootloader' | grep -Fxq '  - piorko-boot'
 test -f /etc/calamares/modules/netinstall.conf
 # The welcome page shows whether the installer can download those packages.
 welcome=/etc/calamares/modules/welcome.conf

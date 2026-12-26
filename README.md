@@ -1,11 +1,40 @@
-# Piórko Linux 0.1.5
+# Piórko Linux 0.1.6
 
 Eksperymentalny polski remiks Debian GNU/Linux 13 (trixie) dla amd64.
 Obraz Live startuje z GRUB-a i ładuje system z pliku SquashFS. Domyślna
 sesja to KDE Plasma 6 na X11 w trybie Live. Aktualizacje i pakiety pochodzą
 bezpośrednio z Debiana. Nie jest to oficjalne wydanie Debiana.
 
-Testy wersji rozwojowej opisuje [raport 0.1.5](PLAN-0.1.5.md).
+Zmiany i testy opisują [raport 0.1.6](PLAN-0.1.6.md) i [raport 0.1.5](PLAN-0.1.5.md).
+
+## Zmiany w 0.1.6
+
+- **Secure Boot.** Nośnik i zainstalowany system uruchamiają się przez
+  podpisany shim Debiana (Microsoft UEFI CA 2011 i 2023) i podpisany
+  GRUB. Secure Boot nie trzeba już wyłączać. Jądro Debiana jest
+  podpisane. Własne moduły (DKMS, np. VirtualBox lub sterownik NVIDIA)
+  wymagają wtedy zapisania klucza MOK.
+- Przy Secure Boot jądro działa w trybie lockdown, więc **hibernacja jest
+  niedostępna**. Uśpienie działa normalnie.
+- ISO powstaje skryptem `iso.sh` zamiast grub-mkrescue. Jest hybrydowe:
+  płyta i pendrive, BIOS i UEFI. Działa też po zapisaniu na pendrive
+  przez `dd` lub Rufusa w trybie DD.
+- Instalacja UEFI kopiuje shim i GRUB także do `EFI/BOOT`. Komputer
+  wystartuje, nawet gdy firmware zgubi wpis „piorko”. Aktualizacje
+  GRUB-a odświeżają tę kopię. Instalacja BIOS usuwa pakiety Secure Boot.
+- Menu GRUB-a w zainstalowanym systemie pokazuje „Piórko Linux”
+  (`/etc/grub.d/10_piorko`). Katalog EFI nadal nazywa się `piorko`.
+- Wiersz poleceń jądra ma jedno `splash`. os-prober jest włączony, więc
+  GRUB wykrywa inne systemy, np. Windows.
+- Aktualizacje Debiana nie przywracają już plików Debiana w miejsce plików
+  Piórka: `os-release`, tapety Next, układu panelu i skrótu Monitora
+  systemu. Pilnuje tego `dpkg-divert` (`divert.sh`). Oryginały Debiana
+  są w `/usr/share/piorko/debian/`. W 0.1.5 pakiet base-files przy
+  aktualizacji przywracał nazwę „Debian GNU/Linux 13”.
+- Menu nośnika ma szersze pozycje, więc „(nomodeset)” się mieści.
+- Poprawiono losowy błąd instalatora „Expected one Calamares target”
+  (około co piątej instalacji, także w 0.1.5): skrypt nie rozpoznawał
+  katalogu celu z podkreślnikiem w nazwie.
 
 ## Zmiany w 0.1.5
 
@@ -186,8 +215,8 @@ z zainstalowanymi pakietami xorriso i squashfs-tools.
 
 Najpierw wypróbuj ISO w maszynie wirtualnej bez podłączonych dysków.
 Zacznij od 2 wirtualnych rdzeni i 4 GiB RAM. To konfiguracja testowa,
-nie potwierdzone minimum. W UEFI wyłącz Secure Boot w maszynie wirtualnej
-i na komputerze, także po instalacji, ponieważ ten GRUB nie jest podpisany. Przy problemach z grafiką wybierz
+nie potwierdzone minimum. Od 0.1.6 Secure Boot może zostać włączony.
+Wersje 0.1.5 i starsze wymagają jego wyłączenia. Przy problemach z grafiką wybierz
 drugi wpis w menu (nomodeset).
 
 Sesja Live loguje automatycznie użytkownika `user` (hasło `live`,

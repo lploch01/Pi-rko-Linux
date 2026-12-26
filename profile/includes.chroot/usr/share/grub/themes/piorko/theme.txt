@@ -19,9 +19,9 @@ message-bg-color: "#0c1021"
     align = "center"
 }
 + boot_menu {
-    left = 50%-210
+    left = 50%-300
     top = 52%
-    width = 420
+    width = 600
     height = 28%
     item_color = "#9aa9c3"
     selected_item_color = "#53dffd"

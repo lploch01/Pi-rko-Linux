@@ -26,8 +26,9 @@ done)
     rmdir "$root/etc/systemd/system/final.target.wants" 2>/dev/null
     rm -f "$root/etc/live/tools.conf"
     rmdir "$root/etc/live" 2>/dev/null
-    rm -rf "$root/usr/lib/calamares/modules/piorko-apt-prep" "$root/usr/lib/calamares/modules/piorko-apt-done"
-    rm -f "$root/usr/lib/piorko/calamares-apt"
+    rm -rf "$root/usr/lib/calamares/modules/piorko-apt-prep" "$root/usr/lib/calamares/modules/piorko-apt-done" \
+        "$root/usr/lib/calamares/modules/piorko-boot"
+    rm -f "$root/usr/lib/piorko/calamares-apt" "$root/usr/lib/piorko/calamares-boot"
     rmdir "$root/usr/lib/piorko" 2>/dev/null
     # The packages module has purged Calamares; drop the Piorko branding and
     # settings that no package owns.

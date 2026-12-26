@@ -12,7 +12,7 @@
     "Id": "pl.piorko.menu",
     "License": "GPL-3.0-or-later",
     "Name": "Menu Piórka",
-    "Version": "0.1.5"
+    "Version": "0.1.6"
   },
   "X-Plasma-API-Minimum-Version": "6.0",
   "X-Plasma-Provides": [

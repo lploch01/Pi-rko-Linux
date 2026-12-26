@@ -10,3 +10,5 @@ grub2-common
 efibootmgr
 xorriso
 mtools
+grub-efi-amd64-signed
+shim-signed

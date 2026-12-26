@@ -11,7 +11,7 @@ for stage in install prepare pack; do
     docker exec "$container" bash "/recipe/$stage.sh"
 done
 # Write images inside the container, so tool messages never mix with ISO data.
-docker exec "$container" grub-mkrescue -o /tmp/piorko.iso /image -- -volid "PIORKO_${version//./}"
+docker exec "$container" bash /recipe/iso.sh /image /tmp/piorko.iso "PIORKO_${version//./}"
 docker exec "$container" xorriso -as mkisofs -R -J -V PIORKO_DIAG -o /tmp/narzedzia.iso /recipe/debug/raport.sh
 docker cp "$container:/image/live/filesystem.packages" "out/$name.packages"
 docker cp "$container:/tmp/piorko.iso" "out/$name.iso.part"

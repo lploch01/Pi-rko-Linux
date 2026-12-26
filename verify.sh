@@ -13,7 +13,10 @@ if command -v xorriso >/dev/null; then
     report=$(xorriso -indev "out/$name.iso" -report_el_torito plain 2>&1)
     grep -E "El Torito boot img .*BIOS +y" <<< "$report"
     grep -E "El Torito boot img .*UEFI +y" <<< "$report"
-    for path in /boot/grub/grub.cfg /boot/grub/piorko/theme.txt /boot/grub/piorko/piorko.png /live/vmlinuz /live/initrd.img /live/filesystem.squashfs; do
+    grep -F "System area summary: MBR protective-msdos-label grub2-mbr" <<< "$(xorriso -indev "out/$name.iso" -report_system_area plain 2>&1)"
+    for path in /boot/grub/grub.cfg /boot/grub/piorko/theme.txt /boot/grub/piorko/piorko.png /live/vmlinuz /live/initrd.img /live/filesystem.squashfs \
+        /EFI/BOOT/BOOTX64.EFI /EFI/BOOT/grubx64.efi /EFI/BOOT/mmx64.efi /EFI/BOOT/grub.cfg /.disk/info /boot/grub/efi.img \
+        /boot/grub/i386-pc/eltorito.img /boot/grub/fonts/unicode.pf2; do
         xorriso -indev "out/$name.iso" -ls "$path" 2>&1 | grep -F "${path##*/}"
     done
 fi
@@ -33,7 +36,8 @@ if command -v xorriso >/dev/null && command -v unsquashfs >/dev/null; then
         etc/calamares/modules/netinstall.conf usr/lib/calamares/modules/piorko-apt-{prep,done}/module.desc \
         usr/lib/piorko/calamares-apt usr/lib/systemd/system-shutdown/piorko-medium.shutdown \
         usr/share/applications/piorko-aktualizacje.desktop usr/lib/systemd/system/piorko-medium.service \
-        etc/live/tools.conf; do
+        etc/live/tools.conf usr/lib/piorko/calamares-boot usr/lib/calamares/modules/piorko-boot/module.desc \
+        etc/grub.d/10_piorko etc/default/grub.d/piorko.cfg; do
         read_image_file "$path" | cmp - "profile/includes.chroot/$path"
     done
     for path in usr/share/wallpapers/{Next,Piorko-Siatka,Piorko-Swit,Piorko-Noc}/{metadata.json,contents/images/{1366x768,1600x900,1920x1080,1920x1200,2560x1440,2688x1512}.png} \
@@ -46,15 +50,26 @@ if command -v xorriso >/dev/null && command -v unsquashfs >/dev/null; then
     # hwclock (util-linux-extra) is needed by the Calamares hwclock step.
     for path in usr/lib/systemd/user-generators/60-piorko-gpu usr/lib/systemd/system-sleep/piorko-debug \
         usr/local/bin/piorko-{debug,grafika,info,jasnosc,klawisze,raport} usr/sbin/hwclock \
-        usr/lib/piorko/calamares-apt usr/lib/systemd/system-shutdown/piorko-medium.shutdown; do
+        usr/lib/piorko/calamares-{apt,boot} usr/lib/systemd/system-shutdown/piorko-medium.shutdown etc/grub.d/10_piorko; do
         unsquashfs -processors 1 -offset "$((lba * 2048))" -lln "$iso" "$path" |
             grep -E "^-rwxr-xr-x 0/0 .*/$path\$"
     done
     read_image_file usr/lib/live/config/0991-piorko-session | cmp - live-session.sh
     read_image_file usr/share/sddm/themes/piorko/theme.conf | grep -F '2688x1512.png'
     read_image_file usr/share/kglobalaccel/org.kde.plasma-systemmonitor.desktop | grep -F 'Alt+Shift+Esc'
-    read_image_file etc/os-release | grep -Fx LOGO=piorko
-    read_image_file etc/os-release | grep -F "Piórko Linux $version"
+    read_image_file usr/lib/os-release | grep -Fx LOGO=piorko
+    read_image_file usr/lib/os-release | grep -F "Piórko Linux $version"
+    unsquashfs -processors 1 -offset "$((lba * 2048))" -lln "$iso" etc/os-release | grep -F -- '-> ../usr/lib/os-release'
+    # Package updates write Debian's versions under /usr/share/piorko/debian.
+    for path in /usr/lib/os-release /usr/share/wallpapers/Next/metadata.json /usr/share/kglobalaccel/org.kde.plasma-systemmonitor.desktop \
+        /usr/share/plasma/layout-templates/org.kde.plasma.desktop.defaultPanel/contents/layout.js; do
+        read_image_file var/lib/dpkg/diversions | grep -Fx -A1 "$path" | grep -Fx "/usr/share/piorko/debian$path"
+    done
+    read_image_file var/lib/dpkg/statoverride | grep -Fx 'root root 644 /etc/grub.d/10_linux'
+    for path in usr/lib/shim/shimx64.efi.signed usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed; do
+        unsquashfs -processors 1 -offset "$((lba * 2048))" -lln "$iso" "$path" | grep -E "^-rw-r--r-- 0/0 .*/$path\$"
+    done
+    read_image_file etc/calamares/modules/bootloader.conf | grep -Fx 'installEFIFallback: false'
     read_image_file usr/share/calamares/helpers/calamares-bootloader-config | cmp - bootloader-config.sh
     read_image_file etc/calamares/modules/packages.conf | grep -Fx "      - live-boot-initramfs-tools"
     for pkg in grub-pc grub-efi-amd64; do
@@ -65,7 +80,7 @@ if command -v xorriso >/dev/null && command -v unsquashfs >/dev/null; then
     read_image_file etc/calamares/modules/locale.conf | grep -Fx 'zone: "Warsaw"'
     read_image_file etc/calamares/modules/bootloader.conf | grep -Fx 'efiBootloaderId: "piorko"'
     read_image_file etc/calamares/settings.conf | tr '\n' ' ' |
-        grep -F -- '- keyboard   - netinstall   - partition' | grep -F -- '- piorko-apt-prep   - packages   - piorko-apt-done'
+        grep -F -- '- keyboard   - netinstall   - partition' | grep -F -- '- bootloader   - piorko-boot   - piorko-apt-prep   - packages   - piorko-apt-done'
     read_image_file etc/calamares/modules/welcome.conf | grep -Fx '        - internet'
     unsquashfs -processors 1 -offset "$((lba * 2048))" -lln "$iso" etc/systemd/system/final.target.wants/piorko-medium.service |
         grep -F -- '-> /usr/lib/systemd/system/piorko-medium.service'
