@@ -1,0 +1,16 @@
+Origin: Piorko Linux
+Label: Piorko Linux
+Suite: piorko
+Codename: piorko
+Version: 0.1.14
+Date: Tue, 29 Dec 2026 22:31:58 UTC
+Architectures: amd64
+Components: main
+Acquire-By-Hash: no
+Description: Pakiety Piorko Linux
+MD5Sum:
+ cccb64d6652c4cdf14d7d1ae4a1456a4       3989 main/binary-amd64/Packages
+ ff5c170ecf20f13fd9490fa5feefafd8       1764 main/binary-amd64/Packages.gz
+SHA256:
+ d9a3e36dd888229c242db78eda1560821f8e4e6d9a037c17f2004df4d50f5b73       3989 main/binary-amd64/Packages
+ 73347413968212ab6b8f2212e9e91b97b2fe2b9d75d1770e9437e66f567ebf9a       1764 main/binary-amd64/Packages.gz

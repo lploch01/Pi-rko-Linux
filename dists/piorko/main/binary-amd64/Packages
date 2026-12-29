@@ -1,0 +1,63 @@
+Package: piorko-artwork
+Version: 0.1.14
+Architecture: all
+Maintainer: Piórko Linux <piorko@localhost>
+Installed-Size: 55869
+Depends: piorko-base (= 0.1.14), grub-common, fonts-noto-core, plymouth, plymouth-label
+Section: misc
+Priority: optional
+Filename: pool/main/piorko-artwork_0.1.14_all.deb
+Size: 57176198
+MD5sum: b98611a9a4696263889af8dabadd00e0
+SHA256: 8d1faf45f7b1ac0ec73646d3308eacd5de03a2afc559339650af02dae9dd4998
+Description: Piórko Linux: tapety i ekrany startowe
+ Tapety, motyw GRUB-a, ekran startowy Plymouth i grafika powitania KDE.
+
+Package: piorko-base
+Version: 0.1.14
+Architecture: all
+Maintainer: Piórko Linux <piorko@localhost>
+Installed-Size: 1053
+Depends: base-files, bash
+Section: misc
+Priority: optional
+Filename: pool/main/piorko-base_0.1.14_all.deb
+Size: 903972
+MD5sum: 9765f8eebb9df8691cc17e2e9fcbcd2d
+SHA256: e37c30ef540320d0b72ba627dc3514d5c2961a260ab4b3abe8d9623dfb011b98
+Description: Piórko Linux: nazwa systemu, menu GRUB-a i narzędzia
+ os-release, nazwa w menu GRUB-a, ustawienia zram i aktualizacji oraz
+ polecenia piorko-*.
+
+Package: piorko-desktop
+Version: 0.1.14
+Architecture: all
+Maintainer: Piórko Linux <piorko@localhost>
+Installed-Size: 1335
+Depends: piorko-artwork (= 0.1.14), plasma-workspace, sddm, sddm-theme-breeze, python3-pyqt6, pkexec
+Section: misc
+Priority: optional
+Filename: pool/main/piorko-desktop_0.1.14_all.deb
+Size: 1257554
+MD5sum: 0a7f248c62184683c4d1aff22510cc14
+SHA256: ac6e9aa40950f63c8d2863723daf458f6c46977bdd4eafc65d1cc75d359c513b
+Description: Piórko Linux: pulpit KDE Plasma
+ Menu Piórka, panel, ekran logowania, motyw globalny, ustawienia KDE
+ oraz Dodatki Piórka: programy instalowane jednym kliknięciem.
+
+Package: piorko
+Version: 0.1.14
+Architecture: all
+Maintainer: Piórko Linux <piorko@localhost>
+Installed-Size: 1
+Depends: piorko-base (= 0.1.14), piorko-artwork (= 0.1.14), piorko-desktop (= 0.1.14)
+Recommends: user-setup, sudo, locales, keyboard-configuration, console-setup, tzdata, systemd-sysv, libpam-systemd, dbus-user-session, ca-certificates, iproute2, iputils-ping, uuid-runtime, rsync, less, nano, bash-completion, xdg-user-dirs, xdg-utils, udisks2, upower, exfatprogs, ntfs-3g, dosfstools, unattended-upgrades, zram-tools, linux-image-amd64, initramfs-tools, systemd, udev, kmod, e2fsprogs, fdisk, util-linux, util-linux-extra, procps, psmisc, file, xz-utils, zstd, systemd-timesyncd, libnss-systemd, systemd-cryptsetup, cryptsetup-initramfs, apparmor, eject, network-manager-l10n, plymouth, plymouth-label, plasma-desktop, plasma-workspace, kwin-wayland, kwin-x11, xwayland, xserver-xorg-core, xserver-xorg-input-libinput, xserver-xorg-video-all, libgl1-mesa-dri, mesa-vulkan-drivers, sddm, sddm-theme-debian-breeze, breeze-gtk-theme, systemsettings, kde-cli-tools, kde-config-screenlocker, kscreen, powerdevil, polkit-kde-agent-1, libpam-kwallet5, kio-extras, kio-fuse, xdg-desktop-portal-kde, xdg-desktop-portal-gtk, fonts-noto-core, fonts-noto-color-emoji, fonts-hack, fonts-liberation, plasma-systemmonitor, kde-config-gtk-style, firefox-esr, firefox-esr-l10n-pl, dolphin, konsole, kwrite, ark, unzip, zip, 7zip, gwenview, okular, kcalc, kde-spectacle, mpv, plasma-discover, packagekit, kde-config-updates, fastfetch, kinfocenter, python3-pyqt6, pkexec, network-manager, plasma-nm, wpasupplicant, wireless-regdb, bluez, bluedevil, pipewire-audio, wireplumber, plasma-pa, alsa-utils, rtkit, firmware-sof-signed, firmware-linux-free, firmware-iwlwifi, firmware-realtek, firmware-atheros, firmware-mediatek, firmware-brcm80211, firmware-amd-graphics, firmware-intel-graphics, amd64-microcode, intel-microcode, xserver-xorg-video-qxl, mesa-va-drivers, vainfo
+Section: misc
+Priority: optional
+Filename: pool/main/piorko_0.1.14_all.deb
+Size: 1522
+MD5sum: 9deb2fcedbfeb1e7dc62a72b80f61830
+SHA256: 8d2a07935f2ffbd81bda8abd2780e84b3850770ae5f27eb8b164d9655247e047
+Description: Piórko Linux: system
+ Instaluje pakiety Piórka i programy systemu. Usunięcie programu z listy
+ nie usuwa tego pakietu.
